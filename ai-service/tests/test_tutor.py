@@ -1,9 +1,11 @@
+import json
 from pathlib import Path
 import pymupdf
 from fastapi.testclient import TestClient
 from app.api.documents import get_embedding_provider, get_vector_store
 from app.core.config import get_settings
 from app.llm.base import LLMResponse
+from app.llm.prompts import parse_structured_tutor_json
 from app.main import create_app
 
 
@@ -30,6 +32,27 @@ class _FakeProvider:
             model=self.model_name,
             is_local=False,
         )
+
+
+def test_parse_structured_tutor_json_normalizes_literal_newlines():
+    raw = json.dumps(
+        {
+            "answer_markdown": (
+                r"First paragraph.\n\nSecond paragraph with \nabla f and \nu."
+            ),
+            "grounding": {"in_document": "Cited [S1]"},
+        }
+    )
+    answer, grounding = parse_structured_tutor_json(raw)
+    assert r"First paragraph.\n\nSecond" not in answer
+    assert "First paragraph.\n\nSecond paragraph" in answer
+    # LaTeX commands that begin with \n must survive untouched.
+    assert r"\nabla f" in answer
+    assert r"\nu" in answer
+    assert grounding["in_document"] == "Cited [S1]"
+
+    fallback, _ = parse_structured_tutor_json(r"Plain text\n\nwith a break.")
+    assert fallback == "Plain text\n\nwith a break."
 
 
 def test_tutor_missing_api_key_and_privacy_consent_guard(tmp_path: Path, monkeypatch):

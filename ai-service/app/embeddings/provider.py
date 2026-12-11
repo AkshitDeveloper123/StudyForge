@@ -39,13 +39,18 @@ class SentenceTransformerEmbeddingProvider:
             try:
                 from sentence_transformers import SentenceTransformer
 
-                model = SentenceTransformer(self.model_name, device="cpu")
+                model = SentenceTransformer(
+                    self.model_name,
+                    device="cpu",
+                    model_kwargs={"use_kernels": False},
+                )
                 self.dimension = int(model.get_sentence_embedding_dimension() or 384)
                 self._st_model = model
                 return
-            except (ImportError, AttributeError, OSError):
+            except Exception:
                 # Fallback to direct Hugging Face Transformers mean-pooling when
-                # optional transitive deps of sentence_transformers (e.g. pandas) are blocked.
+                # optional transitive deps of sentence_transformers are unavailable
+                # (e.g. pandas native extensions or the optional `kernels` package).
                 from transformers import AutoModel, AutoTokenizer
 
                 self._hf_tokenizer = AutoTokenizer.from_pretrained(self.model_name)

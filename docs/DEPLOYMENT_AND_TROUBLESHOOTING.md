@@ -81,6 +81,7 @@ To run StudyForge completely offline without sending document excerpts to cloud 
 | Symptom | Cause | Fix |
 | --- | --- | --- |
 | `503 LLM_NOT_CONFIGURED` in AI Tutor / Notes | `GEMINI_API_KEY` empty or `allowHostedAiProcessing` disabled | Add `GEMINI_API_KEY` to `.env` and restart AI service, or switch to Ollama in Settings. |
+| Gemini returns `404` / "model is no longer available" | `GEMINI_MODEL` points at a retired model (for example `gemini-2.0-flash`) | Set `GEMINI_MODEL=gemini-flash-lite-latest` (or another model listed as available in Google AI Studio) and restart the AI service. |
 | `py.exe` fails inside restricted shells | Windows Store AppExecutionAlias restriction | Use `.\ai-service\.venv\Scripts\python.exe` or `$env:LOCALAPPDATA\Python\pythoncore-3.14-64\python.exe`. |
 | `ERR_DLOPEN_FAILED` on `rollup.*.node` | Windows Smart App Control blocks unsigned `.node` addon | Ensure `package.json` includes `"overrides": { "rollup": "npm:@rollup/wasm-node@^4.70.0" }`, remove `package-lock.json` and reinstall. |
 | `ECONNREFUSED 127.0.0.1:27017` on backend start | No local MongoDB service running | Start MongoDB (`docker compose up -d mongo`), or run `npm --prefix backend run dev:memdb` for ephemeral local development. |

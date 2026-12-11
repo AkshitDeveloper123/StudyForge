@@ -28,7 +28,7 @@ class LLMProvider(Protocol):
 
 | Provider | Env Variables | Notes |
 | --- | --- | --- |
-| **Gemini (Primary Hosted)** | `GEMINI_API_KEY`, `GEMINI_MODEL` (default `gemini-2.0-flash`), `LLM_TIMEOUT_SECONDS` | Reads API key strictly from environment. Implements request timeout and bounded exponential-backoff retry for transient `429`/`503` errors. |
+| **Gemini (Primary Hosted)** | `GEMINI_API_KEY`, `GEMINI_MODEL` (default `gemini-flash-lite-latest`), `LLM_TIMEOUT_SECONDS` | Reads API key strictly from environment. Implements request timeout and bounded exponential-backoff retry for transient `429`/`503` errors. |
 | **OpenAI-Compatible (Optional Hosted)** | `OPENAI_API_KEY`, `OPENAI_BASE_URL`, `OPENAI_MODEL` | Plugs in any standard `/v1/chat/completions` provider without modifying downstream modules. |
 | **Ollama (Optional Local)** | `OLLAMA_BASE_URL` (default `http://localhost:11434`), `OLLAMA_MODEL` | Runs locally without sending uploaded documents off-device. Documented hardware constraints: 16 GB RAM CPU-only machines work best with quantized 3B–7B models (e.g. `llama3.2:3b` or `qwen2.5:3b`) at modest latency. |
 

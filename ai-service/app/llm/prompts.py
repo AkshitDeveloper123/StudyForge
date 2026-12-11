@@ -1,4 +1,5 @@
 import json
+import re
 from app.llm.base import ChatMessage
 from app.rag.vector_store import RetrievedChunk
 
@@ -143,6 +144,23 @@ def build_selection_messages(
     ]
 
 
+_ESCAPED_NEWLINE_RUN_RE = re.compile(r"(?:\\n){2,}")
+_ESCAPED_NEWLINE_SINGLE_RE = re.compile(r"\\n(?![a-z])")
+
+
+def _normalize_escaped_newlines(text: str) -> str:
+    """Convert literal ``\\n`` sequences some models emit into real newlines.
+
+    Runs of two or more are always paragraph breaks. A single sequence is only
+    converted when it is not followed by a lowercase ASCII letter, which keeps
+    LaTeX commands such as ``\\nabla`` and ``\\nu`` intact.
+    """
+    text = _ESCAPED_NEWLINE_RUN_RE.sub(
+        lambda match: "\n" * (len(match.group(0)) // 2), text
+    )
+    return _ESCAPED_NEWLINE_SINGLE_RE.sub("\n", text)
+
+
 def parse_structured_tutor_json(raw_text: str) -> tuple[str, dict]:
     """Parse JSON response from LLM cleanly, falling back to plain markdown text if unparseable."""
     cleaned = raw_text.strip()
@@ -155,7 +173,9 @@ def parse_structured_tutor_json(raw_text: str) -> tuple[str, dict]:
         parsed = json.loads(cleaned)
         if isinstance(parsed, dict) and "answer_markdown" in parsed:
             grounding = parsed.get("grounding") or {}
-            return str(parsed["answer_markdown"]).strip(), {
+            return _normalize_escaped_newlines(
+                str(parsed["answer_markdown"]).strip()
+            ), {
                 "in_document": str(grounding.get("in_document", "")),
                 "general_background": str(grounding.get("general_background", "")),
                 "limitations": str(grounding.get("limitations", "")),
@@ -163,7 +183,7 @@ def parse_structured_tutor_json(raw_text: str) -> tuple[str, dict]:
     except Exception:
         pass
 
-    return raw_text.strip(), {
+    return _normalize_escaped_newlines(raw_text.strip()), {
         "in_document": "See cited sources attached to this response.",
         "general_background": "",
         "limitations": "",
